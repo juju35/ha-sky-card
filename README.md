@@ -1,5 +1,6 @@
 # ha-sky-card
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-sky-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-sky-card/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-sky-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-sky-card/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-sky-card)](https://github.com/juju35/ha-sky-card/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-sky-card/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/icon.svg" alt="Sky Card" width="120"></p>
 
@@ -58,6 +60,7 @@ None of them is strictly required except a home location: see [Computed by the c
 
 Home Assistant 2024.8 or later. The Sun integration is set up by default with the home location; add the Moon and Season integrations (**Settings → Devices & services → Add integration**) for their sensors, and Lunar Phase if you want its values.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via the Marketplace (recommended)
@@ -85,6 +88,7 @@ The Marketplace adds the resource `/local/community/ha-sky-card/sky-card.js` for
    - URL: `/local/sky-card.js`
    - Type: **JavaScript Module**
 4. Clear your browser cache and refresh
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
