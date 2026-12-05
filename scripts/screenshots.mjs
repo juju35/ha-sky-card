@@ -100,11 +100,22 @@ async function openCard(browser, { file, type, config, theme, width, now, lunar 
   return { page, context };
 }
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// --disable-partial-raster: redraw whole tiles, so anti-aliased edges do not depend on the frames drawn before.
+const browser = await chromium.launch({
+  args: ["--disable-partial-raster"],
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+});
 
+// Every animation of the page: the document's and every shadow root's (nested roots included). A root's getAnimations()
+// also returns those of ::before / ::after, which an element's own getAnimations() leaves out.
 const animations = () => {
-  const card = document.querySelector("#root").firstElementChild.shadowRoot;
-  return [document, card].flatMap((r) => r.getAnimations());
+  const all = new Set();
+  const walk = (root) => {
+    for (const a of root.getAnimations()) all.add(a);
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+  };
+  walk(document);
+  return [...all];
 };
 
 for (const s of shots) {
