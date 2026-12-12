@@ -358,3 +358,41 @@ test("the illustrated header: the sun or the moon on its arc over the lawn, nigh
   const mini = html(newCard(sk, {}, makeHass(DAY), sk.SkyMiniCard));
   assert.match(mini, /class="banner p-day">[\s\S]*class="zoom"/);
 });
+
+test("visual editor: schema and labels set again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...sk.STRINGS.fr };
+  for (const k of Object.keys(fr)) sk.STRINGS.fr[k] = sk.STRINGS.en[k];
+  try {
+    const ed = new sk.SkyCardEditor();
+    ed._form = { addEventListener() {} }; // stands in for ha-form (no DOM here)
+    const config = { type: "custom:sky-card", language: "fr" };
+    ed.setConfig(config);
+    ed.hass = makeHass(DAY);
+    const [schema, label] = [ed._form.schema, ed._form.computeLabel];
+    assert.equal(label({ name: "language" }), sk.STRINGS.en.language);
+    Object.assign(sk.STRINGS.fr, fr);
+    // The redraw the translations loader asks for once the file is in.
+    ed.setConfig(config);
+    assert.notEqual(ed._form.schema, schema);
+    assert.notEqual(ed._form.computeLabel, label);
+    assert.ok(JSON.stringify(ed._form.schema).includes(JSON.stringify(fr.lang_auto)));
+    assert.equal(ed._form.computeLabel({ name: "language" }), fr.language);
+  } finally {
+    Object.assign(sk.STRINGS.fr, fr);
+  }
+});
+
+test("charter: no filled button — nothing but the banner's frosted zoom button; tiles with a 10 px radius", () => {
+  for (const Cls of ["SkyCard", "SkyMiniCard"]) {
+    const h = html(newCard(sk, { illustration: false }, makeHass(DAY), sk[Cls]));
+    const css = [...h.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+    for (const [, sel, body] of css.matchAll(/([^{}]*(?:\.btn|button)\b[^{}]*)\{([^}]*)\}/g)) {
+      if (/:hover|:focus/.test(sel)) continue;
+      const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+      if (bg) assert.equal(bg[1].trim(), "transparent", `${sel.trim()} is filled: ${bg[1]}`);
+    }
+    assert.doesNotMatch(h, /<button(?! class="zoom")/, Cls);
+    if (/\.tile \{/.test(css)) assert.match(css, /\.tile \{[^}]*border-radius: 10px/);
+  }
+});
