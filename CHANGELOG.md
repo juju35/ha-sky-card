@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 - 2026-12-22
+
+### Features
+- **Satellite passes**: the next visible passes of the ISS and other satellites, from ISS Tracker, See A Satellite Tonight, Orbitarium, Satellite Tracker (N2YO) or ISS Spotter. A tile tells when to go out, for how long, the path across the sky with its highest elevation and the viewing conditions (clouds, brightness); the following passes are in a folded section. During a pass, the sky band follows the satellite live and the header tells where to look, the space station crossing it over someone at a telescope. The mini card gets a line with the next pass from a day before.
+- The clouds come from the satellite integration, else from the hourly forecast of a weather entity (`weather_entity`, found by itself).
+- New options `show_satellites`, `weather_entity` and `satellites` (YAML only). Without a satellite integration the cards do not change.
+
 ## 1.2.7 - 2026-12-12
 
 ### Fixes

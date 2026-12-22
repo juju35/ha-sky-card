@@ -48,6 +48,7 @@ export class SkyCardEditor extends HTMLElement {
       ["show_subtitle", true],
       ["show_sky", true],
       ["show_tiles", true],
+      ["show_satellites", true],
       ["animations", true],
     ];
   }
@@ -77,6 +78,7 @@ export class SkyCardEditor extends HTMLElement {
         name: "season_type",
         selector: { select: { mode: "dropdown", options: ["astronomical", "meteorological"].map((value) => ({ value, label: tr(`season_${value}`) })) } },
       },
+      { name: "weather_entity", selector: { entity: { filter: { domain: "weather" } } } },
       {
         name: "language",
         selector: { select: { mode: "dropdown", options: [{ value: "", label: tr("lang_auto") }, ...LANGUAGES.map(([value, label]) => ({ value, label }))] } },

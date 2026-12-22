@@ -52,6 +52,13 @@ export const fmtDay = (ms, L, tz) =>
   fmtCache(`d|${L}|${tz}`, () => new Intl.DateTimeFormat(L, { weekday: "short", month: "short", day: "numeric", timeZone: tz })).format(ms);
 export const fmtUnit = (v, unit, L) => fmtCache(`u|${L}|${unit}`, () => new Intl.NumberFormat(L, { style: "unit", unit, unitDisplay: "short" })).format(v);
 export const fmtRelDays = (n, L) => fmtCache(`r|${L}`, () => new Intl.RelativeTimeFormat(L, { numeric: "auto" })).format(n, "day");
+export const fmtWeekday = (ms, L, tz) => fmtCache(`w|${L}|${tz}`, () => new Intl.DateTimeFormat(L, { weekday: "short", timeZone: tz })).format(ms);
+// How long until an event: "in 22 min", "in 5 hr" from an hour and a half on.
+export const fmtIn = (ms, L) => {
+  const min = Math.max(1, Math.round(ms / 60e3));
+  const f = fmtCache(`i|${L}`, () => new Intl.RelativeTimeFormat(L, { style: "short" }));
+  return (min < 90 ? f.format(min, "minute") : f.format(Math.round(min / 60), "hour")).replace(/\.$/, "");
+};
 // Integer percentages, in the way of the language ("78%", "78 %").
 export const fmtPct = (v, L) => fmtCache(`p|${L}`, () => new Intl.NumberFormat(L, { style: "percent", maximumFractionDigits: 0 })).format(Math.round(v) / 100);
 export const fmtDeg = (v, L) => `${Math.round(v).toLocaleString(L)}°`;

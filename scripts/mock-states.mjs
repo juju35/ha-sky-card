@@ -12,6 +12,9 @@ export const DAY = paris("2026-11-20T11:40:00");
 export const SUNSET = paris("2026-11-20T16:52:00");
 export const BLUE_HOUR = paris("2026-11-20T17:30:00");
 export const NIGHT = paris("2026-11-20T21:30:00");
+// A pass of the space station that evening, from 18:42 to 18:48: before it, and while it lasts.
+export const PASS_SOON = paris("2026-11-20T18:20:00");
+export const PASS_LIVE = paris("2026-11-20T18:44:45");
 // One moment per season, for their animations.
 export const SEASON_TIMES = {
   spring: Date.parse("2026-04-18T10:00:00+02:00"),
@@ -37,9 +40,10 @@ const next = (now, key) => {
 
 /**
  * { states, entities } at `now`. Options: lunar (default true) adds the Lunar Phase sensors, moon / season / sun
- * (default true) the Moon, Season and Sun integrations.
+ * (default true) the Moon, Season and Sun integrations; satellites (default false) the passes of the space station (ISS
+ * Tracker), Tiangong (Orbitarium) and the clouds (See A Satellite Tonight).
  */
-export function mockAt(now, { lunar = true, moon = true, season = true, sun = true } = {}) {
+export function mockAt(now, { lunar = true, moon = true, season = true, sun = true, satellites = false } = {}) {
   const states = {};
   const entities = {};
   const add = (entity_id, platform, state, attributes = {}, translation_key = null) => {
@@ -91,6 +95,27 @@ export function mockAt(now, { lunar = true, moon = true, season = true, sun = tr
     add("sensor.home_moon_set", "lunar_phase", iso(times.set), { device_class: "timestamp" });
     add("sensor.home_next_full_moon", "lunar_phase", iso(full), { device_class: "timestamp" });
     add("sensor.home_next_new_moon", "lunar_phase", iso(newMoon), { device_class: "timestamp" });
+  }
+  if (satellites) {
+    const at = (day, time) => `2026-11-${day}T${time}+01:00`;
+    const iss = (day, start, peak, end, [from, top, to], el, magnitude, shadow = false) => ({
+      start: at(day, start), start_direction: from, start_elevation: 10, peak: at(day, peak), peak_direction: top, peak_elevation: el,
+      end: at(day, end), end_direction: to, end_elevation: shadow ? el : 10, magnitude, disappears_into_shadow: shadow, confidence: "high",
+    });
+    const upcoming = [
+      iss(20, "18:42:00", "18:45:00", "18:48:00", ["WSW", "SSE", "ENE"], 64.2, -3.4),
+      iss(20, "20:18:00", "20:20:00", "20:20:10", ["W", "WSW", "WSW"], 22.4, -1.6, true),
+      iss(21, "17:54:00", "17:57:00", "18:00:00", ["SW", "SSE", "E"], 48.1, -2.8),
+    ];
+    add("sensor.home_next_visible_pass", "iss_tracker", upcoming[0].start, { ...upcoming[0], upcoming, device_class: "timestamp" }, "next_visible_pass");
+    add("sensor.orbitarium_tiangong_next_visible_pass", "orbitarium", at(20, "19:31:00"), {
+      satellite: "CSS (TIANHE)", visible_start: at(20, "19:31:00"), visible_end: at(20, "19:35:00"), max_elevation: 38, max_time: at(20, "19:33:00"),
+      start_direction: "W", max_direction: "SW", end_direction: "SE", upcoming_visible: [], device_class: "timestamp",
+    }, "next_visible_pass");
+    const seen = (day, time, satellite, magnitude, direction, cloud_cover) => ({ start: at(day, time), satellite, magnitude, direction, cloud_cover });
+    add("sensor.home_passes_next_24_hours", "see_a_satellite", 4, {
+      passes: [seen(20, "18:42:10", "ISS (ZARYA)", -3.4, "WSW", 12), seen(20, "19:31:05", "CSS (TIANHE)", -0.8, "W", 20), seen(20, "20:18:10", "ISS (ZARYA)", -1.6, "W", 48), seen(21, "17:54:10", "ISS (ZARYA)", -2.8, "SW", 85)],
+    }, "passes_next_24h");
   }
   return { states, entities };
 }

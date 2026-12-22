@@ -68,7 +68,7 @@ const pageHtml = (theme, width) => `<!doctype html><html lang="en"><head><meta c
 </style></head><body><div id="root"></div></body></html>`;
 
 // Opens a card on a fresh page, its clock frozen at the shot's moment, and mounts it with the mock hass.
-async function openCard(browser, { file, type, config, theme, width, now, lunar = true }) {
+async function openCard(browser, { file, type, config, theme, width, now, lunar = true, satellites = false }) {
   const context = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1000, height: 2000 }, timezoneId: TZ, locale: "en-US" });
   const page = await context.newPage();
   await page.clock.setFixedTime(now);
@@ -79,7 +79,7 @@ async function openCard(browser, { file, type, config, theme, width, now, lunar 
   await page.setContent(pageHtml(theme, width));
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
-  const { states, entities } = mockAt(now, { lunar });
+  const { states, entities } = mockAt(now, { lunar, satellites });
   await page.evaluate(
     ({ type, config, states, entities, theme, home }) => {
       const el = document.createElement(type);
