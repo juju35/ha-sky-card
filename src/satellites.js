@@ -37,11 +37,13 @@ export const azimuthOf = (deg, compass) => {
   const i = COMPASS.indexOf(String(compass ?? "").toUpperCase());
   return i < 0 ? null : i * 22.5;
 };
-// "ISS (ZARYA)", "International Space Station" → "ISS"; "CSS (TIANHE)" → "Tiangong"; else the name as it is.
-export const satName = (raw) => {
+// "ISS (ZARYA)", "SPACE STATION" (N2YO) → "ISS"; "CSS (TIANHE)" → "Tiangong"; else the name as it is. The catalogue
+// number, when told, settles it.
+export const satName = (raw, norad) => {
   const name = String(raw ?? "").trim();
-  if (/\biss\b|zarya|international space station/i.test(name)) return "ISS";
-  if (/\bcss\b|tianhe|tiangong/i.test(name)) return "Tiangong";
+  if (Number(norad) === 25544) return "ISS";
+  if (Number(norad) === 48274 || /\bcss\b|tianhe|tiangong|chinese space station/i.test(name)) return "Tiangong";
+  if (/\biss\b|zarya|space station/i.test(name)) return "ISS";
   return name.replace(/( prediction)?( \+\d+)?$/, "");
 };
 export const unixMs = (v) => (num(v) === null ? null : num(v) * 1000);
@@ -51,7 +53,12 @@ export const durationMs = (v) => {
   return m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 : null;
 };
 
-const pass = (entity, name, p) => ({ entity, name: satName(name), end: null, peak: null, el: null, el0: null, el1: null, from: null, top: null, to: null, mag: null, clouds: null, shadow: false, ...p });
+const pass = (entity, name, p, norad) => ({ entity, name: satName(name, norad), end: null, peak: null, el: null, el0: null, el1: null, from: null, top: null, to: null, mag: null, clouds: null, shadow: false, ...p });
+
+// The attributes that tell passes. The integrations' other sensors (a live position, a count) change every few seconds:
+// the cards leave them out, not to be redrawn for nothing.
+export const PASS_ATTRS = ["upcoming", "rise_direction", "passes", "visible_start", "upcoming_visible", "pass_start_unix", "all_sightings"];
+export const passIds = (hass, config) => satelliteIds(hass, config).filter((id) => PASS_ATTRS.some((k) => k in (hass.states?.[id]?.attributes || {})));
 
 // The passes a sensor tells, whatever the integration.
 export function passesOf(state) {
@@ -94,7 +101,7 @@ export function passesOf(state) {
         to: azimuthOf(a.set_azimuth, a.set_direction),
         mag: num(a.magnitude),
         clouds: num(a.cloud_cover),
-      }),
+      }, a.norad_id),
     );
   }
   for (const x of list(a.passes)) {
@@ -111,10 +118,10 @@ export function passesOf(state) {
         from: azimuthOf(null, a.start_direction),
         top: azimuthOf(null, a.max_direction),
         to: azimuthOf(null, a.end_direction),
-      }),
+      }, a.norad_id),
     );
   }
-  for (const x of list(a.upcoming_visible)) out.push(pass(id, a.satellite, { start: parseTime(x.start), el: num(x.max_elevation), from: azimuthOf(null, x.from), to: azimuthOf(null, x.to) }));
+  for (const x of list(a.upcoming_visible)) out.push(pass(id, a.satellite, { start: parseTime(x.start), el: num(x.max_elevation), from: azimuthOf(null, x.from), to: azimuthOf(null, x.to) }, a.norad_id));
   // Satellite Tracker (N2YO): one sensor per visual pass, named after the satellite.
   if ("pass_start_unix" in a) {
     out.push(
@@ -151,9 +158,10 @@ export function mergePasses(all) {
 
 // Which way the pass goes for someone facing its highest point: 1 from left to right, −1 from right to left.
 export const passWay = (p) => {
-  const ref = p.top ?? p.to;
-  if (p.from === null || ref === null) return 1;
-  return norm180(p.from - ref) > 0 ? -1 : 1;
+  // A pass coming out of the Earth's shadow, or fading into it, at its highest has one side only: the other end tells.
+  const ends = [p.from, p.top, p.to].filter((az) => az !== null);
+  const turn = ends.slice(1).map((az, i) => norm180(az - ends[i])).find((d) => Math.abs(d) > 1);
+  return turn < 0 ? -1 : 1;
 };
 // Where one faces to see it whole: its highest point, else halfway between its ends (null when they are opposite:
 // it may go either side).
@@ -178,11 +186,11 @@ export function passAt(p, t) {
   // The angle at the Earth's centre between home and the point under a satellite seen at this elevation.
   const under = (el) => Math.acos(ratio * Math.cos(el * rad)) - el * rad;
   const top = clamp(p.el, 1, 89.5);
-  const peak = p.peak !== null && p.peak > p.start && p.peak < p.end ? p.peak : (p.start + p.end) / 2;
+  const peak = p.peak !== null && p.peak >= p.start && p.peak <= p.end ? p.peak : (p.start + p.end) / 2;
   const before = t < peak;
   const near = under(top);
   const reach = Math.sqrt(Math.max(0, under(clamp((before ? p.el0 : p.el1) ?? PASS_EL, 1, top)) ** 2 - near * near));
-  const along = reach * clamp((t - peak) / (before ? peak - p.start : p.end - peak), -1, 1);
+  const along = reach * clamp((t - peak) / Math.max(1, before ? peak - p.start : p.end - peak), -1, 1);
   const angle = Math.hypot(near, along);
   return { k, el: Math.atan2(Math.cos(angle) - ratio, Math.sin(angle)) / rad, off: Math.atan2(along, near) / rad };
 }
@@ -204,13 +212,18 @@ export const weatherId = (hass, config) =>
 
 // What the cards show: the pass under way (live), else the next one, and the ones after it. null without any.
 export function satelliteModel(hass, config, now, forecast) {
-  const all = mergePasses(satelliteIds(hass, config).flatMap((id) => passesOf(hass.states?.[id])));
+  const all = mergePasses(passIds(hass, config).flatMap((id) => passesOf(hass.states?.[id])));
   const list = all.map((p) => ({ ...p, sure: p.end !== null, end: p.end ?? p.start + PASS_MS })).filter((p) => p.end > now && p.start < now + 10 * DAY_MS);
   if (!list.length) return null;
   // Some integrations tell no clouds: the weather forecast does, asked for only then.
   const needsClouds = list.some((p) => p.clouds === null);
   for (const p of list) p.clouds ??= forecastClouds(forecast, p.start);
-  const [first, ...next] = list;
-  const live = first.start <= now;
+  // Several at once: the space stations first, then the brightest.
+  const rank = (p) => (p.name === "ISS" || p.name === "Tiangong" ? -10 : (p.mag ?? 3));
+  const current = list.filter((p) => p.start <= now).sort((a, b) => rank(a) - rank(b));
+  const later = list.filter((p) => p.start > now);
+  const live = current.length > 0;
+  const first = live ? current[0] : later[0];
+  const next = live ? later : later.slice(1);
   return { pass: first, live, soon: !live && first.start - now <= HOUR_MS, today: live || first.start - now <= DAY_MS, at: live ? passAt(first, now) : null, next: next.slice(0, 5), needsClouds };
 }

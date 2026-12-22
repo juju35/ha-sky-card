@@ -29,7 +29,7 @@
 
 Animated Lovelace cards for Home Assistant showing the **sun**, the **moon** and the **season**: a sky band whose colors follow the sun's elevation with the sun's arc of the day drawn inside it, the length of the day and its change since yesterday, the moon's phase drawn as it looks tonight with its illumination and the next full or new moon, dawn and dusk, the season with the days left until the next one, and the next visible **passes of the ISS and other satellites**: when to go out, where to look and whether the sky will be clear.
 
-The cards work on top of the [Sun](https://www.home-assistant.io/integrations/sun/) integration (`sun.sun`), the [Moon](https://www.home-assistant.io/integrations/moon/) and [Season](https://www.home-assistant.io/integrations/season/) integrations and, when it is installed, the [Lunar Phase](https://github.com/ngocjohn/lunar-phase) custom integration. Their entities are **discovered automatically**; whatever is missing (the moon's illumination, the next full and new moons, moonrise and moonset, the season) is **computed by the card** from your home location.
+The cards work on top of the [Sun](https://www.home-assistant.io/integrations/sun/) integration (`sun.sun`), the [Moon](https://www.home-assistant.io/integrations/moon/) and [Season](https://www.home-assistant.io/integrations/season/) integrations and, when it is installed, the [Lunar Phase](https://github.com/ngocjohn/lunar-phase) custom integration. The satellite passes come from one of the satellite integrations [listed below](#supported-integrations), if you have one. Their entities are **discovered automatically**; whatever is missing (the moon's illumination, the next full and new moons, moonrise and moonset, the season) is **computed by the card** from your home location.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-sky-card&category=plugin)
 
@@ -56,7 +56,7 @@ The cards work on top of the [Sun](https://www.home-assistant.io/integrations/su
 - Visual editor in the dashboard UI for both cards (no YAML needed)
 - Sections view: the full card takes 12 columns by default and at least 6, the mini card 6; narrow widths get their own layout
 - Light and dark mode, English, French, German, Spanish, Italian, Dutch, European Portuguese, Polish, Serbian (Cyrillic and Latin), Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek
-- Single file, no external dependency: every picture is drawn in SVG
+- No external dependency: every picture is drawn in SVG
 
 ## Supported integrations
 
@@ -173,7 +173,7 @@ language: fr
 | `show_subtitle` | both | `true` | Show the next event under the title |
 | `zoom` | mini | `true` | Detail button at the top right of the mini card: it shows the full card's content (with the same options, so `show_sky`, `show_tiles`, `details`… can be set on the mini card too, in YAML or in its visual editor) and switches back; a click outside the card also brings the compact view back. `false` removes the button |
 | `show_sky` | both | `true` | Sky band with the sun's arc |
-| `show_tiles` | both | `true` | Daylight, Moon, Dawn · dusk and Season tiles |
+| `show_tiles` | both | `true` | Daylight, Moon, Dawn · dusk and Season tiles (the satellite tile has its own option, `show_satellites`) |
 | `show_satellites` | both | `true` | Satellite passes: the tile and its list, the band and the header during a pass, the mini card's line. Nothing shows without a satellite integration |
 | `weather_entity` | both | Auto | Weather entity whose hourly forecast tells the clouds at the time of the passes, when their integration does not (the first one with an hourly forecast by default) |
 | `satellites` | both | — | YAML only. List of the pass sensors to read, replacing the ones found (e.g. to follow the ISS alone) |
@@ -275,7 +275,7 @@ The mini card by day and at night (by night its strip runs from the sunset to th
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/mini-card-zoom.png" alt="mini card zoomed" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/mini-card-zoom-dark.png" alt="mini card zoomed dark" width="400"> |
 
-Narrow widths: the full card at 238 px (the tiles stack their icon above the text) and the mini card at 170 px (the sunrise and sunset icons give way). Under 280 px the status pill keeps its dot only, its label in its tooltip, and the title and subtitle shrink with an ellipsis, so the pill never leaves the card:
+Narrow widths: the full card at 238 px (the tiles stack their icon above the text) and the mini card at 170 px (the sunrise and sunset icons give way). The status pill goes under the subtitle when the title leaves it no room, and keeps its dot only at 200 px or less, its label in its tooltip, so it never leaves the card:
 
 | | Full card | Mini card |
 |---|---|---|
@@ -284,7 +284,7 @@ Narrow widths: the full card at 238 px (the tiles stack their icon above the tex
 
 ## How it works
 
-The cards find their entities in the Home Assistant entity registry by integration (`sun`, `moon`, `season`, `lunar_phase`), whatever their entity ids or language, else under their usual ids (`sun.sun`, `sensor.moon_phase`, `sensor.season`). Lunar Phase sensors are matched by their translation key or the end of their entity id (`…_moon_rise`, `…_next_full_moon`…). The cards are redrawn every minute while they are on the page (every ten seconds during a satellite pass), and patched in place so that the animations go on.
+The cards find their entities in the Home Assistant entity registry by integration (`sun`, `moon`, `season`, `lunar_phase`), whatever their entity ids or language, else under their usual ids (`sun.sun`, `sensor.moon_phase`, `sensor.season`). The satellite integrations' pass sensors are found the same way and read by their attributes; the `satellites` option names them instead. Lunar Phase sensors are matched by their translation key or the end of their entity id (`…_moon_rise`, `…_next_full_moon`…). The cards are redrawn every minute while they are on the page (every ten seconds during a satellite pass), and patched in place so that the animations go on.
 
 ### The light of the moment
 
@@ -292,7 +292,7 @@ From the sun's elevation (`sun.sun`, else computed): **Day** above 6°, **Golden
 
 ### Satellite passes
 
-The passes come from the installed satellite integrations: the card computes no orbit. The same pass told by two of them is shown once, each filling in what the other leaves out. What an integration does not tell is left out: Satellite Tracker (N2YO) and ISS Spotter do not tell the direction of the highest point, so the header then says that the satellite is visible without where to look.
+The passes come from the installed satellite integrations: the card computes no orbit. The same pass told by two of them is shown once, each filling in what the other leaves out. When several satellites pass at once, the card follows the space stations first, then the brightest. What an integration does not tell is left out: Satellite Tracker (N2YO) and ISS Spotter do not tell the direction of the highest point, so the header then says that the satellite is visible without where to look.
 
 During a pass, the current elevation and direction are **estimated** from its start, highest point and end, within a few degrees. The sky is **clear** up to 25 % of clouds, with **some clouds** up to 60 %, **overcast** above; a pass is **very bright** from magnitude −2, **bright** up to 2, **faint** above.
 
@@ -304,7 +304,7 @@ Today's sun times come from `sun.sun`; with the home location the card also comp
 
 ```bash
 npm install
-npm run build        # bundles src/sky-card.js into dist/sky-card.js (translations split into dist/sky-card.i18n.*.js)
+npm run build        # bundles src/ into dist/sky-card.js (translations split into dist/sky-card.i18n.*.js)
 npm run check        # builds and checks the card (run in CI)
 npm test             # unit tests (node --test)
 npm run screenshots  # renders the cards (and one GIF per animated state, needs ffmpeg) with mock data into screenshots/

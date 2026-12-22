@@ -180,3 +180,53 @@ test("the clouds come from the weather forecast when the integration tells none"
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(off, 1);
 });
+
+test("a pass cut by the Earth's shadow at its highest keeps its way and its elevation", () => {
+  const p = { name: "ISS", start: 0, end: 180e3, el: 64 };
+  const out = { ...p, peak: 0, el0: 64, el1: 10, from: 157.5, top: 157.5, to: 67.5 };
+  assert.equal(S.passWay(out), -1);
+  assert.ok(S.passAt(out, 0).el > 63);
+  assert.ok(Math.abs(S.passAt(out, 180e3).el - 10) < 0.5);
+  const into = { ...p, peak: 180e3, el0: 10, el1: 64, from: 247.5, top: 157.5, to: 157.5 };
+  assert.equal(S.passWay(into), -1);
+  assert.ok(Math.abs(S.passAt(into, 0).el - 10) < 0.5);
+  assert.ok(S.passAt(into, 180e3).el > 63);
+});
+
+test("two satellites at once: the space station before a faint one", () => {
+  const states = {
+    "sensor.a": { ...state({ satellite: "Starlink-9", start: "2026-11-20T18:40:00+01:00", end: "2026-11-20T18:47:00+01:00", rise_direction: "N", set_direction: "E", magnitude: 2.9 }), entity_id: "sensor.a" },
+    "sensor.b": { ...state({ satellite: "SPACE STATION", norad_id: 25544, visible_start: "2026-11-20T18:42:00+01:00", visible_end: "2026-11-20T18:48:00+01:00", max_elevation: 64 }), entity_id: "sensor.b" },
+  };
+  const at = (time) => S.satelliteModel({ states }, { satellites: Object.keys(states) }, T(time), null);
+  assert.equal(at("18:41:00").pass.name, "Starlink-9");
+  assert.equal(at("18:44:00").pass.name, "ISS");
+  assert.equal(at("18:44:00").next.length, 0);
+});
+
+test("names: N2YO's own for the space station, the catalogue number first", () => {
+  assert.equal(S.satName("SPACE STATION"), "ISS");
+  assert.equal(S.satName("Tiangong space station"), "Tiangong");
+  assert.equal(S.satName("Whatever", 48274), "Tiangong");
+});
+
+test("no highest point's direction or time: said to be visible, without a wrong place to look", () => {
+  const hass = makeHass(PASS_LIVE, {});
+  hass.states["sensor.p"] = { entity_id: "sensor.p", state: "360", attributes: { friendly_name: "SPACE STATION Visual Pass 0", max_elevation: 64, pass_start_unix: T("18:42:00") / 1000, pass_end_unix: T("18:48:00") / 1000, start_compass: "WSW", end_compass: "ENE" } };
+  const h = html(draw(PASS_LIVE, { satellites: ["sensor.p"] }, hass));
+  assert.match(h, /class="sub"[^>]*>ISS · Visible now</);
+  assert.match(h, /<div class="s">64°<\/div>/);
+});
+
+test("the integrations' live sensors do not redraw the card", () => {
+  const hass = makeHass(PASS_SOON);
+  hass.entities["sensor.iss_elevation"] = { entity_id: "sensor.iss_elevation", platform: "iss_tracker" };
+  hass.states["sensor.iss_elevation"] = { entity_id: "sensor.iss_elevation", state: "-12", attributes: { azimuth: 12 } };
+  const card = draw(PASS_SOON, {}, hass);
+  let n = 0;
+  card._update = () => n++;
+  card.hass = { ...hass, states: { ...hass.states, "sensor.iss_elevation": { entity_id: "sensor.iss_elevation", state: "-11", attributes: { azimuth: 13 } } } };
+  assert.equal(n, 0);
+  card.hass = { ...hass, states: { ...hass.states, "sensor.home_next_visible_pass": { ...hass.states["sensor.home_next_visible_pass"] } } };
+  assert.equal(n, 1);
+});

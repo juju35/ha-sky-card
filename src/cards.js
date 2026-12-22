@@ -6,7 +6,7 @@ import { DAY_MS } from "./astronomy.js";
 import { dayStart, sameDay } from "./time-zones.js";
 import { esc, fmtDay, fmtDeg, fmtDelta, fmtHours, fmtIn, fmtPct, fmtRelDays, fmtTime, fmtUnit, fmtWeekday, hour12, intlLocale, t } from "./helpers.js";
 import { resolve } from "./sources.js";
-import { brightnessOf, COMPASS, passWay, satelliteIds, skyOf, weatherId } from "./satellites.js";
+import { brightnessOf, COMPASS, passWay, passIds, skyOf, weatherId } from "./satellites.js";
 import { skyModel } from "./model.js";
 import { bandSvg, moonSvg, stripHtml } from "./pictures.js";
 import { passBandSvg, passGraph, passStripHtml } from "./satellite-pictures.js";
@@ -72,7 +72,7 @@ export class SkyCard extends HTMLElement {
     const h = this._hass;
     if (!h || !this._config) return null;
     const ids = Object.values(resolve(h, this._config));
-    return [h.entities, h.language, h.locale, h.config, h.themes?.darkMode, this._minute, this._forecast, ...[...ids, ...satelliteIds(h, this._config)].map((id) => h.states?.[id])];
+    return [h.entities, h.language, h.locale, h.config, h.themes?.darkMode, this._minute, this._forecast, ...[...ids, ...passIds(h, this._config)].map((id) => h.states?.[id])];
   }
 
   getCardSize() {
@@ -343,8 +343,8 @@ export class SkyCard extends HTMLElement {
   _subtitle() {
     const { sun, sat } = this._m;
     if (sat?.live) {
-      const where = this._where(sat.at.el, this._liveAzimuth());
-      return where ? this._t("sat_look", { name: sat.pass.name, where }) : `${sat.pass.name} · ${this._t("sat_visible_now")}`;
+      const az = this._liveAzimuth();
+      return az === null ? `${sat.pass.name} · ${this._t("sat_visible_now")}` : this._t("sat_look", { name: sat.pass.name, where: this._where(sat.at.el, az) });
     }
     if (sun.next) return this._t(sun.next[1], { time: this._time(sun.next[0]) });
     if (sun.polar) return this._t(sun.polar === "day" ? "polar_day_short" : "polar_night_short");
@@ -495,7 +495,7 @@ export class SkyCard extends HTMLElement {
       label = p.sure ? `${p.name} · ${this._t("sat_until", { time: this._time(p.end) })}` : p.name;
       value = this._t("sat_visible_now");
       const peak = this._where(p.el, p.top, " ");
-      if (peak) sub = `<div class="s">${esc(this._t("sat_peak", { peak, time: p.peak === null ? "" : this._time(p.peak) }).trim())}</div>`;
+      if (peak) sub = `<div class="s">${esc(p.peak === null ? peak : this._t("sat_peak", { peak, time: this._time(p.peak) }))}</div>`;
       side = this._skyChip(p);
     } else {
       label = `${p.name} · ${p.start - now < 12 * 3600e3 ? fmtIn(p.start - now, L) : this._inDays(p.start)}`;
