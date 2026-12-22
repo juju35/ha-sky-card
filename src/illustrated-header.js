@@ -2,6 +2,8 @@
 // The illustrated header
 // ---------------------------------------------------------------------------
 import { clamp } from "./helpers.js";
+import { headerPass, watcher } from "./satellite-pictures.js";
+import { passWay } from "./satellites.js";
 import { bandDefs, f1, moonBody, starLight, starsSvg, sunBody } from "./pictures.js";
 
 // A 200 × 80 scene at the right of the 90 px header, standing on its 10 px lawn strip: the arc of the day (or of the
@@ -25,7 +27,7 @@ export const HS_STARS = [
 ];
 export const qPoint = (t, a, b, c) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
 export function headerScene(m, uid, still) {
-  const { sun, moon, phase } = m;
+  const { sun, moon, phase, sat } = m;
   const arc = sun.arc;
   const night = arc ? arc.mode === "night" : !sun.up;
   const sfx = `-h${uid}`;
@@ -49,13 +51,18 @@ export function headerScene(m, uid, still) {
   const vx = x < 100 ? x + 44 : x - 44;
   const star = phase === "blue" ? `<g class="evening-star" transform="translate(${f1(vx)} 52)"><circle class="v-glow" r="4"/><circle r="1.3"/></g>` : "";
   const nightSky = phase === "night" ? '<path class="shooting" d="M176 6L148 22"/><g class="veil"><ellipse cx="80" cy="40" rx="34" ry="1.8"/><ellipse cx="100" cy="44" rx="22" ry="1.3"/></g>' : "";
+  // A satellite passing: its own way across the sky in place of the moon's arc, and someone at a telescope following
+  // it (already out, turned to where it will rise, in the hour before).
+  const crossing = sat?.live ? headerPass(sat, sfx) : null;
+  const lookout = crossing ? watcher(crossing.x, crossing.y) : sat?.soon ? watcher(passWay(sat.pass) < 0 ? 198 : 30, 56) : "";
+  const arcs = crossing ? "" : `<path class="hs-arc" d="M${x0} ${y0}Q${cx} ${cy} ${x2} ${y2}"/>${arc && t > 0.002 ? `<path class="hs-arc done" d="${done}"/>` : ""}`;
   return (
     `<svg class="hs-svg p-${phase}${still ? " still" : ""}" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">` +
     `<defs>${bandDefs(sfx)}</defs>${stars}${nightSky}${star}${clouds}${birds}${glow}` +
-    `<path class="hs-arc" d="M${x0} ${y0}Q${cx} ${cy} ${x2} ${y2}"/>${arc && t > 0.002 ? `<path class="hs-arc done" d="${done}"/>` : ""}${body}` +
+    `${arcs}${body}${crossing ? crossing.svg : ""}` +
     '<path class="hs-hill far" d="M0,80 C30,70 60,64 100,66 C140,68 170,60 200,62 L200,80Z"/>' +
     '<g class="hs-peaks"><path d="M120 74l8 -12l8 12z"/><path d="M134 74l10 -16l10 16z"/></g>' +
-    '<path class="hs-hill" d="M0,80 C40,74 90,75 200,72 L200,80Z"/></svg>'
+    `<path class="hs-hill" d="M0,80 C40,74 90,75 200,72 L200,80Z"/>${lookout}</svg>`
   );
 }
 

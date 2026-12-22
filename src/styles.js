@@ -214,6 +214,66 @@ export const MINI_STYLE = `
   }
 `;
 
+// Satellite passes: the tile and its list, the band and the header during a pass, the mini card's line. Only in the
+// card while there is a pass to show.
+export const SAT_STYLE = `
+  :host { --sk-sat: #00acc1; }
+  .ph-sat { --c: var(--sk-sat); } .t-sat { --c: var(--sk-sat); }
+  .sky-clear { --c: #43a047; } .sky-some { --c: #fb8c00; } .sky-overcast { --c: var(--sk-idle); } .sky-none { --c: var(--sk-sat); }
+  .tile.t-sat.with-side { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .tile.t-sat .sky-pill { margin-top: 3px; max-width: 100%; }
+  .tile.t-sat > .sky-pill { margin: 0; }
+  .tile .chip-text { overflow: hidden; text-overflow: ellipsis; }
+  .pass-graph { display: block; width: 130px; height: 58px; }
+  .pass-graph .g-ground { stroke: var(--secondary-text-color); opacity: .5; }
+  .pass-graph .g-arc { fill: none; stroke: var(--sk-sat); stroke-width: 2; stroke-linecap: round; }
+  .pass-graph circle { fill: var(--sk-sat); }
+  .pass-graph text { font-size: 10px; text-anchor: middle; fill: var(--secondary-text-color); }
+  .pass-graph .g-el { font-size: 12px; font-weight: 500; fill: var(--primary-text-color); }
+  .section-title small { font-size: 12px; font-weight: 400; }
+  .passes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .tile.pass { grid-template-columns: minmax(42px, auto) minmax(0, 1fr) auto; padding: 7px 10px; }
+  .tile.pass .when { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .tile.pass .when small { display: block; font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }
+  .tile.pass .v { font-size: 13px; }
+  .band .corner.top { bottom: auto; top: 9px; }
+  .band-svg .mark { font-size: 9.5px; font-weight: 500; fill: #fff; opacity: .7; text-anchor: middle; }
+  .band-svg .mark.main { opacity: 1; }
+  .band-svg.p-pass .arc.done { stroke: #4dd0e1; animation: none; }
+  .band-svg .sat-halo { fill: rgba(77, 208, 225, .22); transform-box: fill-box; transform-origin: center; animation: sk-breathe 3s ease-in-out infinite; }
+  .sat { transition: transform 10s linear; }
+  .still .sat, .still .scope { transition: none; }
+  .sat .panel { fill: #f2b544; stroke: #6b430a; stroke-width: .5; } .sat .cells { fill: none; stroke: #6b430a; stroke-width: .4; }
+  .sat .hull { fill: #f4fbff; stroke: #5d7596; stroke-width: .6; } .sat .truss { fill: none; stroke: #8fa6c4; stroke-width: 1.3; }
+  .hs-svg { --tr: #00838f; --gl: #fff; --sil: #2f4d68; }
+  .night .hs-svg { --tr: #4dd0e1; --gl: rgba(77, 208, 225, .5); --sil: #9db4d6; }
+  .hs-svg .tr { stop-color: var(--tr); } .hs-svg .gl { stop-color: var(--gl); }
+  .hs-svg .sat-way { fill: none; stroke: var(--tr); stroke-width: 1; stroke-dasharray: 2 3; opacity: .75; }
+  .hs-svg .sat-trail { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+  .hs-svg .sat-glow { transform-box: fill-box; transform-origin: center; animation: sk-breathe 3s ease-in-out infinite; }
+  .hs-svg .glint { fill: #fff; transform: translate(27px, -14px); animation: sk-glint 3s ease-in-out infinite; }
+  @keyframes sk-glint { 0%, 100% { transform: translate(27px, -14px) scale(1); opacity: 1; } 50% { transform: translate(27px, -14px) scale(.3); opacity: .3; } }
+  .hs-svg .watcher { fill: var(--sil); }
+  .hs-svg .watcher .legs, .hs-svg .watcher .arm { fill: none; stroke: var(--sil); stroke-width: 1.1; stroke-linecap: round; }
+  .hs-svg .scope { transition: transform 10s linear; }
+  .satline { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+  .satline > .icon { color: var(--sk-sat); }
+  .satline .st { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .satline .sw { flex: none; color: var(--secondary-text-color); }
+  .satline .sky-pill { margin-left: auto; }
+  .pass-strip { background: linear-gradient(180deg, #03061a, #0a1233 55%, #18204a); }
+  .strip.p-night.pass-strip .track.done { background: #4dd0e1; transition: width 10s linear; }
+  .pass-strip .sat-dot { position: absolute; top: 4px; width: 16px; height: 16px; margin: 0 -8px; color: #f2fdff; transition: left 10s linear, right 10s linear; }
+  .pass-strip .sat-dot .icon { width: 16px; height: 16px; display: block; }
+  @container (max-width: 340px) { .tile.t-sat.with-side { grid-template-columns: 34px minmax(0, 1fr); } .pass-graph { display: none; } .tile.t-sat > .sky-pill { grid-column: 2; justify-self: start; } .satline .sw { display: none; } }
+  @container (max-width: 300px) {
+    .tile.t-sat, .tile.t-sat.with-side { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+    .tile.pass { grid-template-columns: auto minmax(0, 1fr); } .tile.pass .sky-pill { grid-column: 1 / -1; justify-self: start; }
+    .band-svg .mark:not(.main) { display: none; }
+    .satline { flex-wrap: wrap; } .satline .st { flex: 1 1 calc(100% - 24px); min-width: 0; white-space: normal; } .satline .sky-pill { margin-left: 24px; }
+  }
+`;
+
 // The banner's ground strip (the lawn), that the title block keeps clear of, and the gap between the title and the
 // status pill on its row (.trow).
 export const PILL_GROUND_PX = 10;

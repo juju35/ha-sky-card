@@ -193,6 +193,13 @@ export function bandSvg(m, still) {
   );
 }
 
+export const STRIP_STARS = [
+  [30, 7, 0.6],
+  [70, 16, 0.5],
+  [110, 6, 0.7],
+  [150, 15, 0.5],
+  [182, 8, 0.6],
+];
 // The mini card's strip: the same sky in a thin band, the day (or night) as a line and the sun (or moon) on it,
 // drawn in HTML so that the discs stay round whatever the card's width.
 export function stripHtml(m, still) {
@@ -205,16 +212,7 @@ export function stripHtml(m, still) {
   const dot = night
     ? `<svg class="dot-body moon" viewBox="-8 -8 16 16" style="${at}">${moonDisc(0, 0, 7, moon)}</svg>`
     : `<svg class="dot-body sun" viewBox="-8 -8 16 16" style="${at}"><circle r="7" fill="url(#sk-strip-sun)"/><defs><radialGradient id="sk-strip-sun" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe6"/><stop offset=".55" stop-color="#ffd54f"/><stop offset="1" stop-color="${phase === "day" ? "#ffa000" : "#f4511e"}"/></radialGradient></defs></svg>`;
-  const stars = starsSvg(
-    [
-      [30, 7, 0.6],
-      [70, 16, 0.5],
-      [110, 6, 0.7],
-      [150, 15, 0.5],
-      [182, 8, 0.6],
-    ],
-    starLight(sun.elevation),
-  );
+  const stars = starsSvg(STRIP_STARS, starLight(sun.elevation));
   return (
     `<div class="strip p-${phase}${still ? " still" : ""}" style="background:linear-gradient(180deg, ${c0}, ${c1} 55%, ${c2})">` +
     (stars ? `<svg class="strip-stars" viewBox="0 0 200 24" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stars}</svg>` : "") +

@@ -19,7 +19,15 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/season.svg" alt="Season" width="64">
 </p>
 
-Animated Lovelace cards for Home Assistant showing the **sun**, the **moon** and the **season**: a sky band whose colors follow the sun's elevation with the sun's arc of the day drawn inside it, the length of the day and its change since yesterday, the moon's phase drawn as it looks tonight with its illumination and the next full or new moon, dawn and dusk, and the season with the days left until the next one.
+<p align="center">
+  <a href="https://github.com/kedube/ha-iss-tracker"><img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/iss_tracker.png" alt="ISS Tracker" width="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/wildekek/ha-see-a-satellite"><img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/see_a_satellite.png" alt="See A Satellite Tonight" width="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/mb26-dev/ha-orbitarium"><img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/orbitarium.png" alt="Orbitarium" width="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/djtimca/hasatellitetracker"><img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/satellitetracker.png" alt="Satellite Tracker (N2YO)" width="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/dirtyharryiv/iss_spotter"><img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/iss_spotter.png" alt="ISS Spotter" width="48"></a>
+</p>
+
+Animated Lovelace cards for Home Assistant showing the **sun**, the **moon** and the **season**: a sky band whose colors follow the sun's elevation with the sun's arc of the day drawn inside it, the length of the day and its change since yesterday, the moon's phase drawn as it looks tonight with its illumination and the next full or new moon, dawn and dusk, the season with the days left until the next one, and the next visible **passes of the ISS and other satellites**: when to go out, where to look and whether the sky will be clear.
 
 The cards work on top of the [Sun](https://www.home-assistant.io/integrations/sun/) integration (`sun.sun`), the [Moon](https://www.home-assistant.io/integrations/moon/) and [Season](https://www.home-assistant.io/integrations/season/) integrations and, when it is installed, the [Lunar Phase](https://github.com/ngocjohn/lunar-phase) custom integration. Their entities are **discovered automatically**; whatever is missing (the moon's illumination, the next full and new moons, moonrise and moonset, the season) is **computed by the card** from your home location.
 
@@ -36,6 +44,11 @@ The cards work on top of the [Sun](https://www.home-assistant.io/integrations/su
 - **Illustrated header** (90 px): the title on a sky tinted by the light of the moment, a little scene at its right — the arc of the day (or of the night) with the sun, or the moon drawn with its phase, where it is on it, setting behind the hills, clouds and birds by day, the golden glow, the evening star of the blue hour, stars and a shooting star at night — over a lawn strip; night picture with Home Assistant's dark theme (or forced by `illustration_theme`), the sky tinted by the light of the moment either way. The round badge (sun by day, moon by night) is coloured by the light of the moment (**Day**, **Golden hour**, **Blue hour**, **Night**, also in its tooltip), the **next event** as subtitle (*Golden hour at 16:14*, *Sunset at 17:04*, *Sunrise at 08:08*). `illustration: false` brings back the classic header with the light of the moment as a pill
 - **Sky band** whose colors follow the sun's elevation — day blue, the warm golden hour, the blue hour, the dark night with twinkling stars — with the **sun's arc** of the day inside it: dashed from sunrise to sunset, solid up to now, the sun where it is; by night the arc runs from the sunset to the next sunrise and the **moon, drawn with its phase**, crosses it. Sunrise and sunset times sit in its bottom corners
 - Four tiles: **Daylight** (length of the day and its change since yesterday), **Moon** (phase drawn as it looks, illumination, next full or new moon), **Dawn · dusk** (civil twilight, with the solar noon), **Season** (current season and days until the next one)
+- **Satellite passes**, as soon as one of the [supported satellite integrations](#supported-integrations) is installed:
+  - a tile with the **next visible pass** (ISS, Tiangong, Starlink…): how long until it, when and for how long, its path from where it appears to where it goes with its highest elevation, and the **viewing conditions** (clear sky, some clouds, overcast; how bright it gets)
+  - the **following passes** in a section folded by default
+  - **while it lasts**, the sky band follows the satellite live across the sky, seen facing its highest point, and the header tells where to look (*ISS now · look S, 60°*), the space station crossing it over someone at a telescope — out from an hour before
+  - on the mini card, a line with the next pass from a day before, and its strip following the satellite
 - **Details** section, folded by default: golden and blue hours (morning and evening), solar noon and the sun's highest elevation, current elevation and azimuth, moonrise and moonset, the moon's age, the next full and new moons, the next solstice or equinox
 - Animations: the sun (or the moon) sliding along its arc to where it is, its rays and glow, drifting clouds and a flock of birds, the shimmering horizon of the golden hour with its tinted clouds and the sun's reflection on the ground, the evening star of the blue hour, twinkling stars, a shooting star and a veil of cloud at night, colors fading from one light to the next, and animated icons in the header and the tiles (see [Animations](#animations)); `animations: false` and `prefers-reduced-motion` keep it still
 - Detail button on the mini card (top right): it switches the mini card to the full card's content and back; a click anywhere outside the card brings the compact view back
@@ -53,12 +66,18 @@ The cards work on top of the [Sun](https://www.home-assistant.io/integrations/su
 | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/moon.svg" alt="" width="16"> [Moon](https://www.home-assistant.io/integrations/moon/) (core, `moon`) | Moon phase (`sensor.moon_phase`) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/lunar_phase.png" alt="" width="16"> [Lunar Phase](https://github.com/ngocjohn/lunar-phase) (custom, `lunar_phase`, optional) | Phase, illumination, moon age, moonrise, moonset, next full moon, next new moon — from its phase sensor's attributes or its separate sensors |
 | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/season.svg" alt="" width="16"> [Season](https://www.home-assistant.io/integrations/season/) (core, `season`) | Current season (`sensor.season`) |
+| <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/iss_tracker.png" alt="" width="16"> [ISS Tracker](https://github.com/kedube/ha-iss-tracker) (custom, `iss_tracker`, optional) | Next visible passes of the ISS: start, peak and end with their direction and elevation, magnitude, fading into the Earth's shadow |
+| <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/see_a_satellite.png" alt="" width="16"> [See A Satellite Tonight](https://github.com/wildekek/ha-see-a-satellite) (custom, `see_a_satellite`, optional) | Next pass of any bright satellite (directions, elevations, magnitude) and those of the next 24 hours, with their cloud cover |
+| <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/orbitarium.png" alt="" width="16"> [Orbitarium](https://github.com/mb26-dev/ha-orbitarium) (custom, `orbitarium`, optional) | Next visible passes of each tracked satellite (ISS, Tiangong…): directions, highest elevation |
+| <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/satellitetracker.png" alt="" width="16"> [Satellite Tracker (N2YO)](https://github.com/djtimca/hasatellitetracker) (custom, `satellitetracker`, optional) | The next five visual passes of each satellite followed: start, peak, end, directions, highest elevation (its radio passes are left out) |
+| <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/images/iss_spotter.png" alt="" width="16"> [ISS Spotter](https://github.com/dirtyharryiv/iss_spotter) (custom, `iss_spotter`, optional) | Upcoming ISS sightings: start, highest point, end, elevation, where it appears |
+| [Weather](https://www.home-assistant.io/integrations/weather/) (any entity with an hourly forecast, optional) | Cloud cover at the time of each pass, when the satellite integration does not tell it |
 
 None of them is strictly required except a home location: see [Computed by the card](#computed-by-the-card).
 
 ## Prerequisites
 
-Home Assistant 2024.8 or later. The Sun integration is set up by default with the home location; add the Moon and Season integrations (**Settings → Devices & services → Add integration**) for their sensors, and Lunar Phase if you want its values.
+Home Assistant 2024.8 or later. The Sun integration is set up by default with the home location; add the Moon and Season integrations (**Settings → Devices & services → Add integration**) for their sensors, and Lunar Phase if you want its values. For the satellite passes, install one of the satellite integrations listed above: the cards show nothing about them otherwise.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -101,7 +120,7 @@ The Marketplace adds the resource `/local/community/ha-sky-card/sky-card.js` for
 
 ### Visual editor
 
-Edit a dashboard, click **Add card** and search for **Sky Card** or **Sky Mini Card**. Set an optional title, choose what to show (sky band, tiles, details section), the season type and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
+Edit a dashboard, click **Add card** and search for **Sky Card** or **Sky Mini Card**. Set an optional title, choose what to show (sky band, tiles, satellite passes, details section), the season type, the weather entity and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
 
 ### Minimal
 
@@ -124,6 +143,10 @@ show_title: true
 show_subtitle: true
 show_sky: true
 show_tiles: true
+show_satellites: true
+weather_entity: weather.home
+satellites:
+  - sensor.home_next_visible_pass
 details: expanded
 animations: true
 season_type: meteorological
@@ -151,6 +174,9 @@ language: fr
 | `zoom` | mini | `true` | Detail button at the top right of the mini card: it shows the full card's content (with the same options, so `show_sky`, `show_tiles`, `details`… can be set on the mini card too, in YAML or in its visual editor) and switches back; a click outside the card also brings the compact view back. `false` removes the button |
 | `show_sky` | both | `true` | Sky band with the sun's arc |
 | `show_tiles` | both | `true` | Daylight, Moon, Dawn · dusk and Season tiles |
+| `show_satellites` | both | `true` | Satellite passes: the tile and its list, the band and the header during a pass, the mini card's line. Nothing shows without a satellite integration |
+| `weather_entity` | both | Auto | Weather entity whose hourly forecast tells the clouds at the time of the passes, when their integration does not (the first one with an hourly forecast by default) |
+| `satellites` | both | — | YAML only. List of the pass sensors to read, replacing the ones found (e.g. to follow the ISS alone) |
 | `details` | both | `collapsed` | Details section: `collapsed` (folded, click its title to unfold it — or Tab to it and press Enter or Space), `expanded` (unfolded) or `hidden`. Unfolded, it folds back on a click anywhere else and when the card leaves the page |
 | `animations` | both | `true` | `false` keeps the card still (the sun and moon at their place, no twinkling, still icons) |
 | `season_type` | both | `astronomical` | Season computed by the card when there is no Season sensor, and its next change: `astronomical` (solstices and equinoxes) or `meteorological` (1st of March, June, September, December) |
@@ -193,6 +219,12 @@ The tiles: the daylight sun turning, the moon glowing as bright as it is lit, th
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/tiles.gif" alt="tiles animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/tiles-dark.gif" alt="tiles animation dark" width="400"> |
 
+During a pass of the space station, its glow breathing at the end of its trail and its panels glinting in the sun, the telescope following it:
+
+| Dark | Light |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/satellite.gif" alt="satellite pass animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/satellite-light.gif" alt="satellite pass animation light" width="400"> |
+
 The mini card: the sun on its strip glowing (the moon by night), the header badge's sun turning and the moon's glow:
 
 | Light | Dark |
@@ -213,6 +245,18 @@ The details section unfolded:
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/card-details.png" alt="card details" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/card-details-dark.png" alt="card details dark" width="400"> |
+
+The next pass of the space station, with the following passes unfolded, then the card during the pass:
+
+| | Before | During |
+|---|---|---|
+| Dark | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/satellite-next.png" alt="next satellite pass" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/satellite-live.png" alt="satellite pass under way" width="400"> |
+| Light | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/satellite-next-light.png" alt="next satellite pass light" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/satellite-live-light.png" alt="satellite pass under way light" width="400"> |
+
+| | Before (mini card) | During (mini card) |
+|---|---|---|
+| Dark | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/mini-satellite-next.png" alt="mini card next satellite pass" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/mini-satellite-live.png" alt="mini card satellite pass under way" width="380"> |
+| Light | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/mini-satellite-next-light.png" alt="mini card next satellite pass light" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-sky-card/main/screenshots/mini-satellite-live-light.png" alt="mini card satellite pass under way light" width="380"> |
 
 With the core integrations only (Sun, Moon, Season, no Lunar Phase): the moon's illumination and its next full moon are computed by the card (`details: hidden`):
 
@@ -240,11 +284,17 @@ Narrow widths: the full card at 238 px (the tiles stack their icon above the tex
 
 ## How it works
 
-The cards find their entities in the Home Assistant entity registry by integration (`sun`, `moon`, `season`, `lunar_phase`), whatever their entity ids or language, else under their usual ids (`sun.sun`, `sensor.moon_phase`, `sensor.season`). Lunar Phase sensors are matched by their translation key or the end of their entity id (`…_moon_rise`, `…_next_full_moon`…). The cards are redrawn every minute while they are on the page, and patched in place so that the animations go on.
+The cards find their entities in the Home Assistant entity registry by integration (`sun`, `moon`, `season`, `lunar_phase`), whatever their entity ids or language, else under their usual ids (`sun.sun`, `sensor.moon_phase`, `sensor.season`). Lunar Phase sensors are matched by their translation key or the end of their entity id (`…_moon_rise`, `…_next_full_moon`…). The cards are redrawn every minute while they are on the page (every ten seconds during a satellite pass), and patched in place so that the animations go on.
 
 ### The light of the moment
 
 From the sun's elevation (`sun.sun`, else computed): **Day** above 6°, **Golden hour** from 6° to −4°, **Blue hour** from −4° to −6° (the end of civil twilight), **Night** below. The sky band's colors are blended from the elevation, so they shift little by little through the day. The subtitle shows the first event to come among the evening golden hour, the sunset and the next sunrise.
+
+### Satellite passes
+
+The passes come from the installed satellite integrations: the card computes no orbit. The same pass told by two of them is shown once, each filling in what the other leaves out. What an integration does not tell is left out: Satellite Tracker (N2YO) and ISS Spotter do not tell the direction of the highest point, so the header then says that the satellite is visible without where to look.
+
+During a pass, the current elevation and direction are **estimated** from its start, highest point and end, within a few degrees. The sky is **clear** up to 25 % of clouds, with **some clouds** up to 60 %, **overcast** above; a pass is **very bright** from magnitude −2, **bright** up to 2, **faint** above.
 
 ### Computed by the card
 
@@ -303,7 +353,7 @@ Contributions for additional languages are welcome!
 
 ## Credits
 
-Astronomical algorithms after Jean Meeus, *Astronomical Algorithms* (2nd edition), and NOAA's solar calculator. The Lunar Phase logo comes from the [Home Assistant brands](https://github.com/home-assistant/brands) repository. This project is not affiliated with the Lunar Phase project.
+Astronomical algorithms after Jean Meeus, *Astronomical Algorithms* (2nd edition), and NOAA's solar calculator. The Lunar Phase logo comes from the [Home Assistant brands](https://github.com/home-assistant/brands) repository. The satellite integrations' logos come from their own repositories. This project is not affiliated with the Lunar Phase project or the satellite integrations.
 
 ## License
 

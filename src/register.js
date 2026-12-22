@@ -19,7 +19,7 @@ for (const card of [
   {
     type: "sky-card",
     name: "Sky Card",
-    description: "Sky band following the sun's elevation with its arc from sunrise to sunset, daylight and its change since yesterday, moon phase and illumination, dawn and dusk, the season, golden and blue hours.",
+    description: "Sky band following the sun's elevation with its arc from sunrise to sunset, daylight and its change since yesterday, moon phase and illumination, dawn and dusk, the season, golden and blue hours, the next passes of the ISS and other satellites.",
   },
   { type: "sky-mini-card", name: "Sky Mini Card", description: "A sky strip between sunrise and sunset and the moon phase at a glance, with a detail button showing the full card." },
 ]) {

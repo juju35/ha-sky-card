@@ -3,13 +3,15 @@
 // ---------------------------------------------------------------------------
 import { TWILIGHT_ANIM, svgIcon } from "./icons.js";
 import { DAY_MS } from "./astronomy.js";
-import { dayStart } from "./time-zones.js";
-import { esc, fmtDay, fmtDeg, fmtDelta, fmtHours, fmtPct, fmtRelDays, fmtTime, fmtUnit, hour12, intlLocale, t } from "./helpers.js";
+import { dayStart, sameDay } from "./time-zones.js";
+import { esc, fmtDay, fmtDeg, fmtDelta, fmtHours, fmtIn, fmtPct, fmtRelDays, fmtTime, fmtUnit, fmtWeekday, hour12, intlLocale, t } from "./helpers.js";
 import { resolve } from "./sources.js";
+import { brightnessOf, COMPASS, passWay, satelliteIds, skyOf, weatherId } from "./satellites.js";
 import { skyModel } from "./model.js";
 import { bandSvg, moonSvg, stripHtml } from "./pictures.js";
+import { passBandSvg, passGraph, passStripHtml } from "./satellite-pictures.js";
 import { headerScene, seasonSvg } from "./illustrated-header.js";
-import { BAND_STYLE, BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, PILL_GAP_PX, PILL_GROUND_PX, SEASON_STYLE } from "./styles.js";
+import { BAND_STYLE, BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, PILL_GAP_PX, PILL_GROUND_PX, SAT_STYLE, SEASON_STYLE } from "./styles.js";
 import { DETAILS, holdUnderPress, morph, sameDeps, watchOutside } from "./dom-patching.js";
 
 // Numbers the cards, so that the ids in each header's scene stay apart.
@@ -70,11 +72,11 @@ export class SkyCard extends HTMLElement {
     const h = this._hass;
     if (!h || !this._config) return null;
     const ids = Object.values(resolve(h, this._config));
-    return [h.entities, h.language, h.locale, h.config, h.themes?.darkMode, this._minute, ...ids.map((id) => h.states?.[id])];
+    return [h.entities, h.language, h.locale, h.config, h.themes?.darkMode, this._minute, this._forecast, ...[...ids, ...satelliteIds(h, this._config)].map((id) => h.states?.[id])];
   }
 
   getCardSize() {
-    return 7;
+    return this._m?.sat ? 9 : 7;
   }
 
   getGridOptions() {
@@ -83,19 +85,23 @@ export class SkyCard extends HTMLElement {
 
   connectedCallback() {
     this._outside ??= watchOutside(this, () => {
-      if (this._open === undefined) return;
+      if (this._open === undefined && !this._passesOpen) return;
       this._open = undefined;
+      this._passesOpen = false;
       this._update();
     });
     this._outside.on();
     this._watchPill();
     if (this._hass && this._config) this._update();
-    // The sun moves: redrawn every minute while the card is on the page.
+    // The sun moves: redrawn every minute while the card is on the page, every ten seconds while a satellite passes.
     clearInterval(this._tick);
     this._tick = setInterval(() => {
-      this._minute = Math.floor(Date.now() / 60000);
+      const now = Date.now();
+      const sat = this._m?.sat;
+      this._minute = Math.floor(now / (sat && now >= sat.pass.start - 10e3 ? 10e3 : 60e3));
       if (this._hass) this.hass = this._hass;
-    }, 60000);
+    }, 10e3);
+    this._watchClouds();
   }
 
   disconnectedCallback() {
@@ -104,14 +110,19 @@ export class SkyCard extends HTMLElement {
     this._outside?.off();
     this._unwatchPill();
     this._dropPress();
+    this._dropClouds();
     // Left (another view, a conditional card hidden): back to the default folding.
     this._open = undefined;
+    this._passesOpen = false;
   }
 
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
     if (config.entities !== undefined && (typeof config.entities !== "object" || config.entities === null || Array.isArray(config.entities))) {
       throw new Error("entities must be a map of keys to entity ids");
+    }
+    if (config.satellites !== undefined && (!Array.isArray(config.satellites) || config.satellites.some((id) => typeof id !== "string"))) {
+      throw new Error("satellites must be a list of entity ids");
     }
     if (config.details !== undefined && !DETAILS.includes(config.details)) throw new Error(`details must be one of ${DETAILS.join(", ")}`);
     if (config.illustration_theme !== undefined && !["auto", "day", "night"].includes(config.illustration_theme)) throw new Error("illustration_theme must be one of auto, day, night");
@@ -147,6 +158,35 @@ export class SkyCard extends HTMLElement {
       morph(this.shadowRoot, html);
     }
     this._fitPill();
+    this._watchClouds();
+  }
+
+  // The hourly forecast of the weather entity, for the clouds at the time of each pass: subscribed to while the card is
+  // on the page and shows a pass whose integration tells no clouds.
+  _watchClouds() {
+    const h = this._hass;
+    const id = (h && this._tick != null && this._m?.sat?.needsClouds && h.connection?.subscribeMessage && weatherId(h, this._config)) || null;
+    if (id === (this._cloudsId ?? null)) return;
+    this._dropClouds();
+    if (!id) return;
+    this._cloudsId = id;
+    const sub = h.connection.subscribeMessage(
+      (msg) => {
+        if (this._cloudsSub !== sub) return;
+        this._forecast = msg?.forecast || null;
+        this.hass = this._hass;
+      },
+      { type: "weather/subscribe_forecast", forecast_type: "hourly", entity_id: id },
+    );
+    this._cloudsSub = sub;
+    // No hourly forecast for this entity: the passes show without their sky conditions.
+    sub.catch(() => {});
+  }
+
+  _dropClouds() {
+    this._cloudsSub?.then((off) => off()).catch(() => {});
+    this._cloudsSub = null;
+    this._cloudsId = null;
   }
 
   // The status pill goes on the title row, right after the title, only when the whole title and the pill's whole
@@ -208,6 +248,10 @@ export class SkyCard extends HTMLElement {
       this._open = !this._detailsOpen();
       return this._update();
     }
+    if (action === "toggle_passes") {
+      this._passesOpen = !this._passesOpen;
+      return this._update();
+    }
     if (entity) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: entity }, bubbles: true, composed: true }));
   }
 
@@ -250,6 +294,8 @@ export class SkyCard extends HTMLElement {
   // moon rocking once it is down. A click opens the sun's more-info dialog.
   _typeIcon() {
     const m = this._m;
+    // A satellite passing takes the icon for a few minutes.
+    if (m.sat?.live) return `<span class="type-icon ph-sat${this._more(m.sat.pass.entity, this._subtitle())} title="${esc(this._subtitle())}">${this._satIcon(m.sat.pass)}</span>`;
     const elev = m.sun.elevation !== null ? ` · ${fmtDeg(m.sun.elevation, this._locale())}` : "";
     const label = this._t(`phase_${m.phase}`) + elev;
     return `<span class="type-icon ph-${m.phase}${this._more(m.sun.entity, label)} title="${esc(label)}">${svgIcon(m.sun.up ? "sun" : "moon", m.sun.up ? "a-sun" : "a-moon")}</span>`;
@@ -284,7 +330,7 @@ export class SkyCard extends HTMLElement {
     const chip = this._phasePill();
     const sub = this._config.show_subtitle === false ? "" : this._subtitle();
     return `<div class="header">
-        <span class="type-icon ph-${m.phase}">${svgIcon(m.sun.up ? "sun" : "moon", m.sun.up ? "a-sun" : "a-moon")}</span>
+        ${m.sat?.live ? `<span class="type-icon ph-sat">${this._satIcon(m.sat.pass)}</span>` : `<span class="type-icon ph-${m.phase}">${svgIcon(m.sun.up ? "sun" : "moon", m.sun.up ? "a-sun" : "a-moon")}</span>`}
         <div class="titles">
           <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div>${chip}</div>
           ${sub ? `<div class="sub" title="${esc(sub)}">${esc(sub)}</div>` : ""}
@@ -293,9 +339,13 @@ export class SkyCard extends HTMLElement {
       </div>`;
   }
 
-  // The next event ("Sunset at 17:21"), or the polar day or night.
+  // The next event ("Sunset at 17:21"), or the polar day or night; where to look while a satellite passes.
   _subtitle() {
-    const { sun } = this._m;
+    const { sun, sat } = this._m;
+    if (sat?.live) {
+      const where = this._where(sat.at.el, this._liveAzimuth());
+      return where ? this._t("sat_look", { name: sat.pass.name, where }) : `${sat.pass.name} · ${this._t("sat_visible_now")}`;
+    }
     if (sun.next) return this._t(sun.next[1], { time: this._time(sun.next[0]) });
     if (sun.polar) return this._t(sun.polar === "day" ? "polar_day_short" : "polar_night_short");
     return "";
@@ -313,6 +363,7 @@ export class SkyCard extends HTMLElement {
   _band() {
     const m = this._m;
     const { sun } = m;
+    if (m.sat?.live) return this._passBand();
     const night = sun.arc ? sun.arc.mode === "night" : !sun.up;
     const corner = (side, icon, at, key) =>
       at === null || at === undefined ? "" : `<span class="corner ${side}" title="${esc(this._t(key))}">${svgIcon(icon)}${esc(this._time(at))}</span>`;
@@ -382,6 +433,89 @@ export class SkyCard extends HTMLElement {
     return `<div class="grid">${daylight}${moonTile}${dawn}${seasonTile}</div>`;
   }
 
+  // ---- Satellite passes ----------------------------------------------------
+
+  _satIcon(p) {
+    return svgIcon(p.name === "ISS" ? "station" : "satellite");
+  }
+
+  // A compass direction in the way of the language ("WSW", "OSO"), from an azimuth.
+  _compass(az) {
+    const letters = Object.fromEntries(this._t("compass").split(",").map((l, i) => ["NESW"[i], l]));
+    return [...COMPASS[((Math.round(az / 22.5) % 16) + 16) % 16]].map((c) => letters[c]).join("");
+  }
+
+  // "SSE, 61°", or what is known of it.
+  _where(el, az, sep = ", ") {
+    return [az === null ? "" : this._compass(az), el === null ? "" : fmtDeg(el, this._locale())].filter(Boolean).join(sep);
+  }
+
+  // Where the satellite is now; null when its integration tells no highest point's direction (which side it goes by).
+  _liveAzimuth() {
+    const { pass, at } = this._m.sat;
+    return pass.top === null ? null : pass.top + passWay(pass) * at.off;
+  }
+
+  // The sky's conditions at the time of a pass, and how bright it gets: "Clear sky · very bright".
+  _skyChip(p, bright = false) {
+    const sky = skyOf(p.clouds);
+    const mag = bright ? brightnessOf(p.mag) : null;
+    const text = [sky && this._t(`sky_${sky}`), mag && this._t(`mag_${mag}`)].filter(Boolean).join(" · ");
+    if (!text) return "";
+    const label = sky ? `${text} (${fmtPct(p.clouds, this._locale())})` : text;
+    return `<span class="chip sky-pill sky-${sky || "none"}" title="${esc(label)}"><span class="dot"></span><span class="chip-text">${esc(text)}</span></span>`;
+  }
+
+  _minutes(p) {
+    return p.sure ? fmtUnit(Math.max(1, Math.round((p.end - p.start) / 60e3)), "minute", this._locale()) : "";
+  }
+
+  // The band during a pass: where to look, from its rise to its set, in place of the moon's night.
+  _passBand() {
+    const m = this._m;
+    const p = m.sat.pass;
+    const rise = [p.from === null ? "" : this._compass(p.from), this._time(p.start)].filter(Boolean).join(" ");
+    const set = [p.to === null ? "" : this._compass(p.to), p.sure ? this._time(p.end) : ""].filter(Boolean).join(" ");
+    const [left, right] = passWay(p) < 0 ? [set, rise] : [rise, set];
+    const now = m.sat.at.el === null ? p.name : `${p.name} · ${fmtDeg(m.sat.at.el, this._locale())}`;
+    return `<div class="band${this._more(p.entity, this._subtitle())}>${passBandSvg(m, this._still(), (az) => esc(this._compass(az)))}<span class="corner left top">${esc(now)}</span><span class="corner left">${esc(left)}</span><span class="corner right">${esc(right)}</span></div>`;
+  }
+
+  // The pass under way or the next one, then the following ones in a folded section.
+  _passes() {
+    const { sat, tz, now } = this._m;
+    if (!sat) return "";
+    const L = this._locale();
+    const p = sat.pass;
+    let label;
+    let value;
+    let sub = "";
+    let side = "";
+    if (sat.live) {
+      label = p.sure ? `${p.name} · ${this._t("sat_until", { time: this._time(p.end) })}` : p.name;
+      value = this._t("sat_visible_now");
+      const peak = this._where(p.el, p.top, " ");
+      if (peak) sub = `<div class="s">${esc(this._t("sat_peak", { peak, time: p.peak === null ? "" : this._time(p.peak) }).trim())}</div>`;
+      side = this._skyChip(p);
+    } else {
+      label = `${p.name} · ${p.start - now < 12 * 3600e3 ? fmtIn(p.start - now, L) : this._inDays(p.start)}`;
+      value = [this._time(p.start), this._minutes(p)].filter(Boolean).join(" · ");
+      sub = this._skyChip(p, true);
+      side = passGraph(p, (az) => esc(this._compass(az)), (el) => esc(fmtDeg(el, L)));
+    }
+    const tile = `<div class="tile t-sat${side ? " with-side" : ""}${this._more(p.entity, `${p.name} · ${value}`)}><span class="pic">${this._satIcon(p)}</span><div class="txt"><div class="k">${esc(label)}</div><div class="v">${esc(value)}</div>${sub}</div>${side}</div>`;
+    if (!sat.next.length) return tile;
+    const open = !!this._passesOpen;
+    const title = `<div class="section-title toggle" role="button" tabindex="0" data-action="toggle_passes" aria-expanded="${open}">${svgIcon("satellite")}<span>${esc(this._t("sat_next"))}</span><small>${sat.next.length}</small>${svgIcon("chevron_down", "chevron")}</div>`;
+    const row = (q) => {
+      const day = sameDay(q.start, now, tz) ? "" : `<small>${esc(fmtWeekday(q.start, L, tz))}</small>`;
+      const way = [q.from, q.to].filter((az) => az !== null).map((az) => this._compass(az)).join(" → ");
+      const info = [way, q.el === null ? "" : fmtDeg(q.el, L), this._minutes(q), q.shadow ? this._t("sat_shadow") : ""].filter(Boolean).join(" · ");
+      return `<div class="tile pass${this._more(q.entity, `${q.name} · ${this._time(q.start)}`)}><div class="when">${day}${esc(this._time(q.start))}</div><div class="txt"><div class="v">${esc(q.name)}</div>${info ? `<div class="s" title="${esc(info)}">${esc(info)}</div>` : ""}</div>${this._skyChip(q)}</div>`;
+    };
+    return `${tile}<div class="section">${title}${open ? `<div class="passes">${sat.next.map(row).join("")}</div>` : ""}</div>`;
+  }
+
   _detail(label, value, id) {
     return `<div class="detail${this._more(id, label)}><div class="k">${esc(label)}</div><div class="v">${value}</div></div>`;
   }
@@ -426,11 +560,11 @@ export class SkyCard extends HTMLElement {
   }
 
   _style(extra = "") {
-    return `<style>${BASE_STYLE}${BAND_STYLE}${SEASON_STYLE}${FULL_STYLE}${this._illustrated() ? BANNER_STYLE : ""}${extra}</style>`;
+    return `<style>${BASE_STYLE}${BAND_STYLE}${SEASON_STYLE}${FULL_STYLE}${this._illustrated() ? BANNER_STYLE : ""}${this._m?.sat ? SAT_STYLE : ""}${extra}</style>`;
   }
 
   _model() {
-    const m = skyModel(this._hass, this._config);
+    const m = skyModel(this._hass, this._config, Date.now(), this._forecast);
     this._m = m;
     return m;
   }
@@ -440,6 +574,7 @@ export class SkyCard extends HTMLElement {
     const parts = [];
     if (c.show_sky !== false) parts.push(this._band());
     if (c.show_tiles !== false) parts.push(this._tiles());
+    if (this._m.sat) parts.push(this._passes());
     if (c.details !== "hidden") parts.push(this._details());
     return `<div class="content">${parts.join("")}</div>`;
   }
@@ -477,7 +612,7 @@ export class SkyMiniCard extends SkyCard {
   }
 
   getCardSize() {
-    return this._zoomed ? super.getCardSize() : 2;
+    return this._zoomed ? super.getCardSize() : this._m?.sat?.today ? 3 : 2;
   }
 
   getGridOptions() {
@@ -512,10 +647,26 @@ export class SkyMiniCard extends SkyCard {
     const moonLabel = `${this._moonName()} · ${this._t("moon_lit", { pct: fmtPct(moon.illumination * 100, L) })}`;
     // By night the strip runs from the sunset to the next sunrise, as the full card's band.
     const ends = sun.arc?.mode === "night" ? [time("sunset", sun.arc.from, "sunset"), time("sunrise", sun.arc.to, "sunrise")] : [time("sunrise", sun.sunrise, "sunrise"), time("sunset", sun.sunset, "sunset")];
+    // The next pass on a line of its own, from a day before; the strip follows it while it lasts.
+    const { sat } = m;
+    let line = "";
+    let row = `<span class="sunrow${this._more(sun.entity, this._t(`phase_${m.phase}`))}>${ends[0]}${stripHtml(m, this._still())}${ends[1]}</span>`;
+    if (sat?.today) {
+      const p = sat.pass;
+      const text = sat.live ? (p.sure ? this._t("sat_visible_until", { name: p.name, time: this._time(p.end) }) : `${p.name} · ${this._t("sat_visible_now")}`) : this._t("sat_at", { name: p.name, time: this._time(p.start) });
+      const where = sat.live ? this._where(sat.at.el, null) : this._where(p.el, p.top, " ");
+      line = `<div class="satline${this._more(p.entity, text)}>${this._satIcon(p)}<span class="st">${esc(text)}</span>${where ? `<span class="sw">${esc(where)}</span>` : ""}${this._skyChip(p)}</div>`;
+      if (sat.live) {
+        const rise = `<span class="t">${esc(p.from === null ? this._time(p.start) : this._compass(p.from))}</span>`;
+        const set = `<span class="t">${esc(p.to === null ? (p.sure ? this._time(p.end) : "") : this._compass(p.to))}</span>`;
+        const back = passWay(p) < 0;
+        row = `<span class="sunrow${this._more(p.entity, text)}>${back ? set : rise}${passStripHtml(m, back, this._satIcon(p))}${back ? rise : set}</span>`;
+      }
+    }
     return `${this._style(MINI_STYLE)}<ha-card${this._stillAttr()}>${this._header()}
         <div class="content"><div class="mini">
-          <span class="sunrow${this._more(sun.entity, this._t(`phase_${m.phase}`))}>${ends[0]}${stripHtml(m, this._still())}${ends[1]}</span>
+          ${row}
           <span class="mm${this._more(moon.entity, moonLabel)} title="${esc(moonLabel)}">${moonSvg(moon)}</span>
-        </div></div></ha-card>`;
+        </div>${line}</div></ha-card>`;
   }
 }

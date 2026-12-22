@@ -5,6 +5,7 @@ import { DAY_MS, H_BLUE, H_CIVIL, H_GOLDEN, H_HORIZON, MOON_PHASES, dayMemo, las
 import { dayStart, nextDay, sameDay, tzParts } from "./time-zones.js";
 import { clamp, num, parseTime, timeZone, valid } from "./helpers.js";
 import { homeLocation, resolve } from "./sources.js";
+import { satelliteModel } from "./satellites.js";
 
 // The light of the moment, from the sun's elevation: day above the golden hour, golden hour from +6° to −4°, blue
 // hour from −4° to −6° (civil twilight's end), night below.
@@ -31,7 +32,7 @@ export function seasonBounds(now, tz, type, south) {
   return { prev: list[n - 1], next: list[n] };
 }
 
-export function skyModel(hass, config, now = Date.now()) {
+export function skyModel(hass, config, now = Date.now(), forecast = null) {
   const ids = resolve(hass, config);
   const st = (id) => (id ? hass.states?.[id] : undefined);
   const loc = homeLocation(hass);
@@ -165,5 +166,5 @@ export function skyModel(hass, config, now = Date.now()) {
     total: Math.round((next.at - prev.at) / DAY_MS),
     progress: clamp((now - prev.at) / (next.at - prev.at), 0, 1),
   };
-  return { ids, loc, tz, now, sun, phase, moon, season };
+  return { ids, loc, tz, now, sun, phase, moon, season, sat: satelliteModel(hass, config, now, forecast) };
 }

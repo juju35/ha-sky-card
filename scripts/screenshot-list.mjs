@@ -1,7 +1,7 @@
 // The README screenshots (PNG) and animations (GIF) rendered by scripts/screenshots.mjs.
 // Every capture has a twin in the other theme ("-dark" for a light capture, "-light" for a dark one)
 // that shows exactly the same state: only the theme differs (checked by test/screenshots.test.mjs).
-import { BLUE_HOUR, DAY, NIGHT, SUNSET } from "./mock-states.mjs";
+import { BLUE_HOUR, DAY, NIGHT, PASS_LIVE, PASS_SOON, SUNSET } from "./mock-states.mjs";
 
 const pair = (file, type, width, config = {}, extra = {}, first = "light") => {
   const second = first === "light" ? "dark" : "light";
@@ -21,6 +21,11 @@ export const shots = [
   ...pair("mini-card", "sky-mini-card", 380, {}, { now: DAY }),
   ...pair("mini-card-night", "sky-mini-card", 380, {}, { now: NIGHT }, "dark"),
   ...pair("mini-card-zoom", "sky-mini-card", 430, {}, { now: SUNSET, clicks: [".zoom"] }),
+  // The next pass of the space station, then the card while it lasts.
+  ...pair("satellite-next", "sky-card", 430, {}, { now: PASS_SOON, satellites: true, clicks: ['[data-action="toggle_passes"]'] }, "dark"),
+  ...pair("satellite-live", "sky-card", 430, {}, { now: PASS_LIVE, satellites: true }, "dark"),
+  ...pair("mini-satellite-next", "sky-mini-card", 380, {}, { now: PASS_SOON, satellites: true }, "dark"),
+  ...pair("mini-satellite-live", "sky-mini-card", 380, {}, { now: PASS_LIVE, satellites: true }, "dark"),
   // Narrow cards: the full card at 6 of 12 columns of a phone's Sections view, the mini card at 3.
   ...pair("card-narrow", "sky-card", 238, {}, { now: DAY }),
   ...pair("mini-card-narrow", "sky-mini-card", 170, {}, { now: DAY }),
@@ -35,6 +40,7 @@ export const shots = [
 //   night        — the moon with its phase crossing the night arc, the stars twinkling, a shooting star, a veil of cloud
 //   tiles        — the tiles' icons: the daylight sun turning, the moon's glow, the half sun rising and setting at
 //                  dawn and dusk, the season's picture
+//   satellite    — a pass of the space station: its glow breathing on its trail, its panels glinting in the sun
 //   mini-strip   — the header badge's turning sun, the sun on the mini card's strip glowing, the moon's glow
 // The band GIFs only show the header and the band (tiles and details hidden) to keep the files small.
 const BAND = { show_tiles: false, details: "hidden" };
@@ -45,5 +51,6 @@ export const gifs = [
   ...pair("blue-hour", "sky-card", 430, BAND, { now: BLUE_HOUR }, "dark"),
   ...pair("night", "sky-card", 430, BAND, { now: NIGHT }, "dark"),
   ...pair("tiles", "sky-card", 430, TILES, { now: DAY, seconds: 6 }),
+  ...pair("satellite", "sky-card", 430, BAND, { now: PASS_LIVE, satellites: true }, "dark"),
   ...pair("mini-strip", "sky-mini-card", 380, {}, { now: DAY }),
 ];
