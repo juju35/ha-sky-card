@@ -181,7 +181,7 @@ language: fr
 | `weather_entity` | both | Auto | Weather entity whose hourly forecast tells the clouds at the time of the passes, when their integration does not (the first one with an hourly forecast by default) |
 | `satellites` | both | — | YAML only. List of the pass sensors to read, replacing the ones found (e.g. to follow the ISS alone) |
 | `details` | both | `collapsed` | Details section: `collapsed` (folded, click its title to unfold it — or Tab to it and press Enter or Space), `expanded` (unfolded) or `hidden`. Unfolded, it folds back on a click anywhere else and when the card leaves the page |
-| `animations` | both | `true` | `false` keeps the card still (the sun and moon at their place, no twinkling, still icons) |
+| `animations` | both | `true` | `false` keeps the card still (the sun and moon at their place, no twinkling, still icons). `false` stops everything that moves in this card, its transitions too |
 | `season_type` | both | `astronomical` | Season computed by the card when there is no Season sensor, and its next change: `astronomical` (solstices and equinoxes) or `meteorological` (1st of March, June, September, December) |
 | `entities` | both | — | YAML only. Map of entities replacing the ones found: `sun`, `moon_phase`, `lunar_phase`, `moonrise`, `moonset`, `illumination`, `moon_age`, `next_full_moon`, `next_new_moon`, `season` |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `pl`, `sr`, `sr-Latn`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
